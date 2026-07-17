@@ -650,29 +650,30 @@ function startRealTimeTracking() {
 // Sync user data to Supabase (INSERT or UPDATE by name)
 async function syncUserToSupabase({ name, city, district, country, latitude, longitude, weather, temperature, humidity, wind_speed }) {
   try {
-    const { error } = await supabaseClient
+    const payload = {
+      name,
+      city,
+      district,
+      country,
+      latitude,
+      longitude,
+      weather,
+      temperature,
+      humidity,
+      wind_speed,
+      last_seen: new Date().toISOString()
+    };
+    console.log('Supabase sync payload:', payload);
+
+    const { data, error } = await supabaseClient
       .from('users')
-      .upsert(
-        {
-          name,
-          city,
-          district,
-          country,
-          latitude,
-          longitude,
-          weather,
-          temperature,
-          humidity,
-          wind_speed,
-          last_seen: new Date().toISOString()
-        },
-        { onConflict: 'name' }
-      );
+      .upsert(payload, { onConflict: 'name' })
+      .select();
 
     if (error) {
-      console.error('Supabase sync error:', error.message);
+      console.error('Supabase sync error:', error);
     } else {
-      console.log('User synced to Supabase');
+      console.log('User synced to Supabase', data);
     }
   } catch (err) {
     console.error('Supabase sync exception:', err);
