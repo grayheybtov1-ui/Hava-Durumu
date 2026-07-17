@@ -1,5 +1,12 @@
 // Weather Forecast Application - Core Logic
 
+// Supabase Configuration
+const SUPABASE_URL = "https://zimbmtukqltsxoymlhca.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InppbWJtdHVrcWx0c3hveW1saGNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyOTQzNzMsImV4cCI6MjA5OTg3MDM3M30.elV5TEzDZjCvjy5F2HxBEaX_Y-erIYaPoxah5tQNtRo";
+
+// Create Supabase Client
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
 // State Management
 const appState = {
   username: localStorage.getItem('weather_username') || '',
@@ -639,6 +646,38 @@ function startRealTimeTracking() {
   );
 }
 
+// Sync user data to Supabase (INSERT or UPDATE by name)
+async function syncUserToSupabase({ name, city, district, country, latitude, longitude, weather, temperature, humidity, wind_speed }) {
+  try {
+    const { error } = await supabase
+      .from('users')
+      .upsert(
+        {
+          name,
+          city,
+          district,
+          country,
+          latitude,
+          longitude,
+          weather,
+          temperature,
+          humidity,
+          wind_speed,
+          last_seen: new Date().toISOString()
+        },
+        { onConflict: 'name' }
+      );
+
+    if (error) {
+      console.error('Supabase sync error:', error.message);
+    } else {
+      console.log('User synced to Supabase');
+    }
+  } catch (err) {
+    console.error('Supabase sync exception:', err);
+  }
+}
+
 // API Integration: Fetch all weather metrics and geocodings in parallel
 async function fetchWeatherData(lat, lon) {
   appState.lastFetchTime = Date.now();
@@ -713,6 +752,21 @@ async function fetchWeatherData(lat, lon) {
       el.style.opacity = '0';
       el.style.transform = 'translateY(20px)';
       el.style.animation = `cardFadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) ${index * 0.1}s forwards`;
+    });
+
+    // Sync user data to Supabase
+    const current = mainForecast.current;
+    syncUserToSupabase({
+      name: appState.username,
+      city: cityText,
+      district: regionText,
+      country: addr.country || 'Azərbaycan',
+      latitude: lat,
+      longitude: lon,
+      weather: weatherDescriptions[current.weather_code] || 'Hava proqnozu',
+      temperature: Math.round(current.temperature_2m),
+      humidity: current.relative_humidity_2m,
+      wind_speed: current.wind_speed_10m
     });
 
   } catch (err) {
