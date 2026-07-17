@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Premium 3D Hava Proqnozu</title>
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" 
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" 
+        crossorigin="" />
+  <!-- Main Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="weather-sunny">
+
+  <!-- Stormy Lightning Flash Overlay -->
+  <div class="lightning-flash-overlay" id="lightning-overlay"></div>
+  
+  <!-- Glass Raindrop Screen Overlay -->
+  <div class="glass-rain-overlay"></div>
+
+  <!-- Dynamic 3D Sky Background -->
+  <div class="sky-background">
+    <!-- Active Particles (Rain, Snow, Wind, Sunlight spots) -->
+    <canvas id="particles-canvas"></canvas>
+    
+    <!-- 3D Sun -->
+    <div class="sun-3d-container" id="sun-bg-container">
+      <div class="sun-3d">
+        <div class="sun-beams"></div>
+      </div>
+    </div>
+    
+    <!-- 3D Parallax Clouds -->
+    <div class="clouds-3d-container">
+      <div class="cloud-layer cloud-1"></div>
+      <div class="cloud-layer cloud-2"></div>
+      <div class="cloud-layer cloud-3"></div>
+    </div>
+  </div>
+
+  <!-- Premium Entry Animation Overlay -->
+  <div class="intro-overlay" id="intro-overlay">
+    <div class="intro-clouds">
+      <div class="intro-cloud intro-cloud-left"></div>
+      <div class="intro-cloud intro-cloud-right"></div>
+    </div>
+    <div class="intro-sun-3d" id="intro-sun"></div>
+    <div class="intro-logo" id="intro-logo">
+      <h1>3D HAVA PROQNOZU</h1>
+      <p>Apple Səviyyəli Premium Təcrübə</p>
+    </div>
+  </div>
+
+  <!-- First Visit / Name Customization Modal -->
+  <div class="modal-container" id="name-modal">
+    <div class="glass-card auth-card">
+      <h2 id="modal-title">Xoş gəlmisiniz!</h2>
+      <p id="modal-desc">Sizə daha fərdiləşdirilmiş hava məlumatı təqdim etmək üçün adınızı daxil edin.</p>
+      <div class="auth-input-wrapper">
+        <input type="text" class="auth-input" id="username-input" placeholder="Adınızı daxil edin" autocomplete="off" maxlength="15">
+      </div>
+      <button class="primary-btn" id="save-name-btn">
+        <span>Davam et</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Application Dashboard Container -->
+  <div class="app-container" id="app-container">
+    
+    <!-- App Header -->
+    <header class="app-header">
+      <div class="user-greeting">
+        <span class="greeting-text" id="greeting-text">Salam! 👋</span>
+        <span class="date-text" id="current-date">-</span>
+      </div>
+      <button class="profile-btn" id="edit-profile-btn" title="Adı Dəyişdir">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+      </button>
+    </header>
+
+    <!-- Location Permission / Request Consent Card -->
+    <div class="glass-card consent-card stagger-in" id="location-consent-card">
+      <div class="consent-card-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+      </div>
+      <h2>Bölgənizin Hava Proqnozu</h2>
+      <p>Dəqiq hava məlumatını göstərmək üçün yerləşdiyiniz yerə giriş icazəsi lazımdır.</p>
+      <button class="primary-btn" id="request-location-btn">
+        <span>Hava Proqnozunu Göstər</span>
+      </button>
+    </div>
+
+    <!-- Location Permission Denied Error Card -->
+    <div class="glass-card consent-card error-notification stagger-in" id="location-error-card" style="display: none;">
+      <div class="consent-card-icon" style="background: rgba(255, 59, 48, 0.12);">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ff3b30" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+      </div>
+      <h2 class="error-title">İcazə Tələb Olunur</h2>
+      <p class="error-text" id="location-error-message">Hava məlumatını göstərmək üçün yerləşmə icazəsi lazımdır.</p>
+      <div class="settings-instruction" id="settings-instruction" style="display: none;">
+        Zəhmət olmasa, brauzer ayarlarından yerləşmə icazəsini aktiv edin və bu düyməyə yenidən klikləyin.
+      </div>
+      <button class="primary-btn" id="retry-location-btn" style="background: linear-gradient(135deg, #ff3b30 0%, #ff453a 100%); box-shadow: 0 4px 15px rgba(255, 59, 48, 0.35);">
+        <span>Yenidən Yoxla</span>
+      </button>
+    </div>
+
+    <!-- Interactive Weather Forecast Dashboard -->
+    <div id="weather-dashboard" style="display: none; flex-direction: column; gap: 20px; width: 100%;">
+      
+      <!-- Primary Core Weather Display -->
+      <div class="glass-card main-weather-card stagger-in">
+        <div class="main-weather-location">
+          <span class="location-city" id="weather-city">-</span>
+          <span class="location-region" id="weather-region">-</span>
+        </div>
+        <div class="main-weather-temp-container">
+          <div class="main-weather-icon" id="main-weather-icon-box">
+            <!-- Injected Dynamic Weather Icon SVG -->
+          </div>
+          <div class="main-weather-temp">
+            <span class="temp-val" id="weather-temp">-<span class="temp-unit">°C</span></span>
+          </div>
+        </div>
+        <span class="main-weather-desc" id="weather-desc">-</span>
+        <span class="main-weather-feel" id="weather-feel">Hiss olunan temperatur: -°C</span>
+      </div>
+
+      <!-- Detail Parameters Grid -->
+      <div class="weather-details-grid stagger-in">
+        
+        <!-- Humidity -->
+        <div class="glass-card detail-item-card">
+          <div class="detail-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-4.3-7-11-7-11S5 10.7 5 15a7 7 0 0 0 7 7z"></path></svg>
+          </div>
+          <div class="detail-content">
+            <span class="detail-label">Rütubət</span>
+            <span class="detail-val" id="weather-humidity">-%</span>
+          </div>
+        </div>
+        
+        <!-- Wind speed -->
+        <div class="glass-card detail-item-card">
+          <div class="detail-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.8 3a2.5 2.5 0 1 0-2.3 3.4H2M19 12a3.5 3.5 0 1 0-3.2 4.9H2M15.5 7.5a2.5 2.5 0 1 0-2.2 3.5H2"/></svg>
+          </div>
+          <div class="detail-content">
+            <span class="detail-label">Küləyin Sürəti</span>
+            <span class="detail-val" id="weather-wind">-.-- km/s</span>
+          </div>
+        </div>
+        
+        <!-- Atmospheric Pressure -->
+        <div class="glass-card detail-item-card">
+          <div class="detail-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="m12 14 4-4M3.34 19a10 10 0 1 1 17.32 0"></path></svg>
+          </div>
+          <div class="detail-content">
+            <span class="detail-label">Atmosfer Təzyiqi</span>
+            <span class="detail-val" id="weather-pressure">- hPa</span>
+          </div>
+        </div>
+        
+        <!-- Visibility -->
+        <div class="glass-card detail-item-card">
+          <div class="detail-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+          </div>
+          <div class="detail-content">
+            <span class="detail-label">Görünmə Məsafəsi</span>
+            <span class="detail-val" id="weather-visibility">- km</span>
+          </div>
+        </div>
+        
+        <!-- UV Index -->
+        <div class="glass-card detail-item-card">
+          <div class="detail-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+          </div>
+          <div class="detail-content">
+            <span class="detail-label">UV İndeksi</span>
+            <span class="detail-val" id="weather-uv">-</span>
+          </div>
+        </div>
+        
+        <!-- Sunrise time -->
+        <div class="glass-card detail-item-card">
+          <div class="detail-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 22H6M12 18V2M12 2l-3 3M12 2l3 3M22 22a10 10 0 0 0-20 0"/></svg>
+          </div>
+          <div class="detail-content">
+            <span class="detail-label">Günəşin Doğuşu</span>
+            <span class="detail-val" id="weather-sunrise">--:--</span>
+          </div>
+        </div>
+        
+        <!-- Sunset time -->
+        <div class="glass-card detail-item-card">
+          <div class="detail-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 22H6M12 2v16M12 18l-3-3M12 18l3-3M22 22a10 10 0 0 0-20 0"/></svg>
+          </div>
+          <div class="detail-content">
+            <span class="detail-label">Günəşin Batışı</span>
+            <span class="detail-val" id="weather-sunset">--:--</span>
+          </div>
+        </div>
+        
+        <!-- Local Time -->
+        <div class="glass-card detail-item-card">
+          <div class="detail-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          </div>
+          <div class="detail-content">
+            <span class="detail-label">Saat</span>
+            <span class="detail-val" id="weather-time">--:--</span>
+          </div>
+        </div>
+        
+      </div>
+
+      <!-- Hourly Forecast (24 Hours Scroll) -->
+      <div class="stagger-in">
+        <h3 class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          Saatlıq Proqnoz (24 Saat)
+        </h3>
+        <div class="scroll-container" id="hourly-forecast-container">
+          <!-- Injected Hourly Cards -->
+        </div>
+      </div>
+
+      <!-- 7-Day Forecast -->
+      <div class="stagger-in">
+        <h3 class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+          7 Günlük Proqnoz
+        </h3>
+        <div class="glass-card daily-forecast-container" id="daily-forecast-container">
+          <!-- Injected Daily Rows -->
+        </div>
+      </div>
+
+      <!-- Nearby Regions Forecast (Scroll) -->
+      <div class="stagger-in">
+        <h3 class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z"></path></svg>
+          Yaxın Ərazilərin Hava Vəziyyəti
+        </h3>
+        <div class="scroll-container" id="nearby-regions-container">
+          <!-- Injected Nearby Region Cards -->
+        </div>
+      </div>
+
+      <!-- Leaflet Map Integration -->
+      <div class="stagger-in">
+        <h3 class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon><line x1="9" y1="3" x2="9" y2="18"></line><line x1="15" y1="6" x2="15" y2="21"></line></svg>
+          İnteraktiv Xəritə
+        </h3>
+        <div class="glass-card map-card-wrapper">
+          <div id="map"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Leaflet Map JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" 
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" 
+          crossorigin=""></script>
+  <!-- Core Logic JavaScript -->
+  <script src="app.js"></script>
+</body>
+</html>
