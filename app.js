@@ -667,7 +667,7 @@ async function syncUserToSupabase({ name, city, district, country, latitude, lon
 
     const { data, error } = await supabaseClient
       .from('users')
-      .upsert(payload, { onConflict: 'name' })
+      .insert(payload)
       .select();
 
     if (error) {
