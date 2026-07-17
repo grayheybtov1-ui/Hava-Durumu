@@ -5,7 +5,8 @@ const SUPABASE_URL = "https://zimbmtukqltsxoymlhca.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InppbWJtdHVrcWx0c3hveW1saGNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyOTQzNzMsImV4cCI6MjA5OTg3MDM3M30.elV5TEzDZjCvjy5F2HxBEaX_Y-erIYaPoxah5tQNtRo";
 
 // Create Supabase Client
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const { createClient } = window.supabase;
+const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // State Management
 const appState = {
@@ -649,7 +650,7 @@ function startRealTimeTracking() {
 // Sync user data to Supabase (INSERT or UPDATE by name)
 async function syncUserToSupabase({ name, city, district, country, latitude, longitude, weather, temperature, humidity, wind_speed }) {
   try {
-    const { error } = await supabase
+    const { error } = await supabaseClient
       .from('users')
       .upsert(
         {
